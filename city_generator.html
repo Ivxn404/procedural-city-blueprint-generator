@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Procedural City Blueprint (Debug Fallback)</title>
+  <style>
+    body {background:#14181e;}
+    #legend{position:absolute; right:18px; top:22px; background:#21242d; color:#fff; padding:15px; border-radius:11px; font-size:15px;font-family:monospace;}
+    #errorbox{position:absolute;top:40%;left:0;width:100%;color:#fff;text-align:center;font-size:24px;background:#c00d;}
+    canvas{margin:0 auto;display:block;}
+  </style>
+</head>
+<body>
+<div id="errorbox"></div>
+<canvas id="city" width="800" height="700"></canvas>
+<div id="legend"></div>
+<script>
+function showError(msg) {
+  document.getElementById("errorbox").textContent = "ERROR: "+msg;
+}
+try {
+const W = 800, H = 700, ROAD_W = 4, BLOCK_SZ = 24, N_ZONES = 5;
+const ZNAMES = ["Residential","Commercial","Industrial","Park","Institutional"];
+const ZCOLORS = ["#718ee7","#ffc43d","#fa9171","#79e379","#ce7bfa"];
+const ROAD_COLOR = "#b9bab8", BLK_OUTLINE="#21242d";
+const canvas = document.getElementById("city");
+const ctx = canvas.getContext("2d");
+const legend = document.getElementById("legend");
+let blocks = [], roads = [], rivers=[], blockZones = [], buildings = [], seedDNA = "";
+
+function rand(a,b=0){return b?a+Math.random()*(b-a):Math.random()*a}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+
+function makeBlocks(){
+  blocks = [];
+  let nblks = 25+Math.floor(Math.random()*13);
+  for(let i=0;i<nblks;i++) {
+    let x=rand(70,W-120), y=rand(60,H-110), x2=x+rand(32,62), y2=y+rand(28,55);
+    blocks.push({x:Math.floor(x),y:Math.floor(y),x2:Math.floor(x2),y2:Math.floor(y2)});
+  }
+}
+
+function assignZones(){
+  blockZones = [];
+  for(let i=0;i<blocks.length;i++) blockZones[i] = Math.floor(rand(N_ZONES));
+}
+
+function makeRoads(){
+  roads=[];
+  for(let bx=140;bx<W;bx+=110)
+    roads.push({x1:bx,y1:0,x2:bx,y2:H});
+  for(let by=130;by<H;by+=100)
+    roads.push({x1:0,y1:by,x2:W,y2:by});
+  for(let i=0;i<blocks.length-1;i++)
+    roads.push({x1:(blocks[i].x+blocks[i].x2)/2,y1:(blocks[i].y+blocks[i].y2)/2,x2:(blocks[i+1].x+blocks[i+1].x2)/2,y2:(blocks[i+1].y+blocks[i+1].y2)/2});
+}
+
+function makeBuildings(){
+  buildings = [];
+  for(const b of blocks){
+    let n = 2+Math.floor(Math.random()*2);
+    for(let j=0;j<n;j++){
+      let cat = blockZones[blocks.indexOf(b)];
+      let color = ZCOLORS[cat];
+      let x = Math.floor(rand(b.x+7,b.x2-7)), y = Math.floor(rand(b.y+7,b.y2-7));
+      buildings.push({x,y,color,cat});
+    }
+  }
+}
+
+function drawCity(){
+  ctx.fillStyle="#18191c";ctx.fillRect(0,0,W,H);
+  for(let i=0;i<blocks.length;i++){
+    const b = blocks[i], zn = blockZones[i];
+    ctx.fillStyle=ZCOLORS[zn]+"cc";
+    ctx.fillRect(b.x,b.y,b.x2-b.x,b.y2-b.y);
+    ctx.strokeStyle=BLK_OUTLINE; ctx.lineWidth=1.3; ctx.strokeRect(b.x,b.y,b.x2-b.x,b.y2-b.y);
+  }
+  for(const rd of roads){
+    ctx.beginPath();
+    ctx.moveTo(rd.x1,rd.y1); ctx.lineTo(rd.x2,rd.y2);
+    ctx.strokeStyle=ROAD_COLOR; ctx.lineWidth=ROAD_W;
+    ctx.globalAlpha=0.82;
+    ctx.stroke();ctx.globalAlpha=1;
+  }
+  for(const bd of buildings){
+    ctx.beginPath();ctx.arc(bd.x,bd.y,5.8,0,6.28);
+    ctx.fillStyle=bd.color; ctx.globalAlpha=1; ctx.fill(); ctx.globalAlpha=1;
+    ctx.strokeStyle="#271";ctx.lineWidth=0.8;ctx.stroke();
+  }
+}
+
+function showLegend(){
+  legend.innerHTML =
+    `<b>Procedural City Blueprint</b><br><br>
+    <span style="color:#fff">${blocks.length} blocks</span> | <span style="color:#eee">${roads.length} roads</span>
+    <br><br>
+    <b>Zones:</b><br>${
+      ZNAMES.map((z,i)=>`<span style="color:${ZCOLORS[i]}">&#9632;</span> ${z}`).join("<br>")
+    }<br><br>
+    <i>Reload for another city!</i>`;
+}
+
+function makeCity(){
+  makeBlocks();
+  assignZones();
+  makeRoads();
+  makeBuildings();
+  drawCity();
+  showLegend();
+}
+
+makeCity();
+} catch(e) { showError(e.message); }
+</script>
+</body>
+</html>
